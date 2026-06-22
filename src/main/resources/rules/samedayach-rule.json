@@ -1,0 +1,24 @@
+{
+  "routeId": "SAMEDAYACH",
+  "abaPaymentType": "ACH",
+  "active": true,
+  "conditionGroups": [
+    {
+      "groupId": "SAMEDAYACH_NORMAL",
+      "matchAll": true,
+      "conditions": [
+        { "field": "txnAmt", "source": "REQUEST", "operator": "LESS_THAN", "value": "1000000", "description": "Under Same Day ACH limit (strict)" },
+        { "field": "currentTime", "source": "SYSTEM", "operator": "BEFORE_TIME", "value": "15:45", "description": "Before Same Day ACH cutoff (US/Eastern)" }
+      ]
+    },
+    {
+      "groupId": "SAMEDAYACH_OVERRIDE",
+      "matchAll": true,
+      "conditions": [
+        { "field": "txnAmt", "source": "REQUEST", "operator": "LESS_THAN", "value": "1000000", "description": "Under Same Day ACH limit (strict)" },
+        { "field": "preferredRoute", "source": "CUSTOMER", "operator": "EQUALS", "value": "IR-SAMEDAYACH", "description": "Customer prefers Same Day ACH" },
+        { "field": "currentDay", "source": "SYSTEM", "operator": "IS_WEEKEND_OR_HOLIDAY", "description": "Weekend/holiday override" }
+      ]
+    }
+  ]
+}

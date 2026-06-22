@@ -1,0 +1,69 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: pme-smart-router
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://localhost:27017}
+      database: pme-smart-router
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: pme-smart-router-group
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+    topics:
+      customer-profile: ${KAFKA_TOPIC_CUSTOMER_PROFILE:pme.customer-profile}
+      aba: ${KAFKA_TOPIC_ABA:pme.aba}
+      dead-letter: ${KAFKA_TOPIC_DEAD_LETTER:pme.dead-letter}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+routing:
+  rules:
+    path: classpath:rules
+  timezone: America/New_York
+  holiday-country: ${ROUTING_HOLIDAY_COUNTRY:US}
+  # Payment-type routing (used only when a customer's intelligent-routing flag is OFF).
+  # Maps the incoming payment type to the ordered rails to try. We maintain this.
+  payment-type-routes:
+    instant:
+      - RTP
+      - FEDNOW
+
+prs:
+  datasource:
+    url: ${PRS_JDBC_URL:}
+    username: ${PRS_DB_USER:}
+    password: ${PRS_DB_PASSWORD:}
+    driver-class-name: oracle.jdbc.OracleDriver
+    customer-profile-view: ${PRS_CUSTOMER_PROFILE_VIEW:}
+  aba-api:
+    host: ${PRS_ABA_HOST:https://api-gw-qa.pncint.net}
+    endpoint: ${PRS_ABA_ENDPOINT:/prs-combined-aba/aba}
+    token-url: ${PRS_ABA_TOKEN_URL:https://wfsso-qa.pnc.com/as/token.oauth2}
+    client-id: ${PRS_ABA_CLIENT_ID:}
+    client-secret: ${PRS_ABA_CLIENT_SECRET:}
+    # Payment types to load on refresh - must cover the abaPaymentType of every active rule
+    payment-types: ${PRS_ABA_PAYMENT_TYPES:FedWire,CHIPS,RTP,ACH,FedNow}
+  holiday-api:
+    host: ${PRS_HOLIDAY_HOST:https://api-gw-qa.pncint.net}
+    endpoint: ${PRS_HOLIDAY_ENDPOINT:/v1/prs/commonservices/holiday}
+    country: ${PRS_HOLIDAY_COUNTRY:US}
+
+
+security:
+  basic:
+    username: ${SMART_ROUTER_USER:smartrouter}
+    # Default bcrypt hash is for the password "changeit" — OVERRIDE in every real environment.
+    password-bcrypt: ${SMART_ROUTER_PASSWORD_BCRYPT:$2a$10$DowJ1bYw7Hb1pZ8nE5kE3eVq5q5q5q5q5q5q5q5q5q5q5q5q5q5q}

@@ -1,0 +1,26 @@
+{
+  "routeId": "CHIPS",
+  "abaPaymentType": "CHIPS",
+  "active": true,
+  "conditionGroups": [
+    {
+      "groupId": "CHIPS_STANDARD",
+      "matchAll": true,
+      "conditions": [
+        { "field": "txnAmt", "source": "REQUEST", "operator": "LESS_THAN", "value": "500000", "description": "Under CHIPS threshold (strict)" },
+        {
+          "field": "currentDateTime", "source": "SYSTEM", "operator": "IN_TIME_WINDOW",
+          "description": "Within CHIPS operating windows (US/Eastern)",
+          "windows": [
+            { "from": "MON 00:00", "to": "MON 17:45" },
+            { "from": "MON 19:00", "to": "TUE 17:45" },
+            { "from": "TUE 19:00", "to": "WED 17:45" },
+            { "from": "WED 19:00", "to": "THU 17:45" },
+            { "from": "THU 19:00", "to": "FRI 17:45" },
+            { "from": "FRI 19:00", "to": "SUN 24:00" }
+          ]
+        }
+      ]
+    }
+  ]
+}

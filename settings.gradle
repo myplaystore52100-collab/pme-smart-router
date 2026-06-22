@@ -1,0 +1,16 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
+dependencyResolutionManagement {
+    repositories {
+        mavenCentral()
+        // Internal Artifactory for the PRS shared DTO (when published):
+        // maven { url 'https://artifactory.pnc.com/...' }
+    }
+}
+
+rootProject.name = 'pme-smart-router'

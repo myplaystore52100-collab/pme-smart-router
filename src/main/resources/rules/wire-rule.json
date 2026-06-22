@@ -1,0 +1,18 @@
+{
+  "routeId": "WIRE",
+  "abaPaymentType": "FedWire",
+  "active": true,
+  "conditionGroups": [
+    {
+      "groupId": "WIRE_STANDARD",
+      "matchAll": true,
+      "conditions": [
+        { "field": "txnAmt", "source": "REQUEST", "operator": "GREATER_THAN", "value": "0", "description": "Amount must be positive" },
+        { "field": "services", "source": "ABA", "operator": "EQUALS", "value": "CRDT", "description": "Receiver supports credit transfer" },
+        { "field": "paymentType", "source": "ABA", "operator": "NOT_EQUALS", "value": "FEDWIRE_INELIGIBLE", "description": "Receiver is FedWire eligible" },
+        { "field": "currentTime", "source": "SYSTEM", "operator": "BEFORE_TIME", "value": "18:30", "description": "Before FedWire cutoff (US/Eastern)" },
+        { "field": "currentDay", "source": "SYSTEM", "operator": "IS_WEEKDAY", "description": "Business weekday only" }
+      ]
+    }
+  ]
+}

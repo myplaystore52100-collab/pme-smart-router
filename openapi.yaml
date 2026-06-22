@@ -1,0 +1,159 @@
+openapi: 3.0.3
+info:
+  title: PME Smart Router Service
+  description: >
+    Decides which payment route a payment should take, based on per-customer routing
+    preferences and configurable eligibility rules. Read-only; does not execute payments.
+  version: 1.0.0
+
+servers:
+  - url: https://{host}/{basePath}
+    variables:
+      host:
+        default: localhost:8080
+      basePath:
+        default: ""
+
+security:
+  - basicAuth: []
+
+paths:
+  /smart-router/v1/route:
+    post:
+      summary: Decide the payment route for a request
+      operationId: route
+      parameters:
+        - name: X-Trace-Id
+          in: header
+          required: true
+          description: Trace id from the caller (Router V2). Mandatory - the service does not generate one. Missing → SRP-0008. Echoed back on the response.
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoutingRequest"
+      responses:
+        "200":
+          description: Decision made (SUCCESS or NO_ROUTE)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingResponse"
+        "400":
+          description: Validation failure (SRP-0001 missing msgId, SRP-0002 missing customerId, SRP-0003 invalid field, SRP-0006 no routing sequence, SRP-0008 missing X-Trace-Id, SRP-0009 missing paymentType, SRP-0010 unsupported paymentType)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingResponse"
+        "404":
+          description: Customer not found (SRP-0004)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingResponse"
+        "422":
+          description: Customer inactive (SRP-0005)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingResponse"
+        "503":
+          description: Service not ready (SRP-0007)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingResponse"
+
+  /smart-router/v1/customer-profile/refresh:
+    post:
+      summary: Full refresh of customer profiles from PRS
+      operationId: refreshCustomerProfiles
+      responses:
+        "200":
+          description: Refresh result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefreshResult"
+
+  /smart-router/v1/aba/refresh:
+    post:
+      summary: Full refresh of ABA data from the PRS ABA API
+      operationId: refreshAba
+      responses:
+        "200":
+          description: Refresh result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefreshResult"
+
+  /smart-router/v1/holiday/refresh:
+    post:
+      summary: Reload the holiday calendar from the PRS holiday API (current year and later)
+      operationId: refreshHolidays
+      responses:
+        "200":
+          description: Reload result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string }
+                  holidaysLoaded: { type: integer }
+
+components:
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
+  schemas:
+    RoutingRequest:
+      type: object
+      required: [msgId, customerId, paymentType]
+      properties:
+        msgId: { type: string, example: "123456" }
+        customerId: { type: string, example: "Stripe" }
+        cd: { type: string, example: "USABA" }
+        aba: { type: string, example: "123456789" }
+        txnDate: { type: string, example: "2025-08-18" }
+        txnAmt: { type: number, example: 120.08 }
+        txnCcy: { type: string, example: "USD" }
+        paymentType: { type: string, example: "instant", description: "Mandatory. Drives payment-type routing when the customer is not on intelligent routing; ignored when they are." }
+    RoutingResponse:
+      type: object
+      description: One envelope for all outcomes. Read statusCode first.
+      properties:
+        traceId: { type: string }
+        timestamp: { type: string, format: date-time }
+        msgId: { type: string }
+        customerId: { type: string }
+        statusCode: { type: string, enum: [SUCCESS, NO_ROUTE, FAIL] }
+        selectedRoute: { type: string, nullable: true }
+        reason: { type: string, nullable: true }
+        evaluationTrail:
+          type: array
+          items:
+            $ref: "#/components/schemas/RouteTrailEntry"
+        reasonCode: { type: string, nullable: true, description: "SRP code, present when statusCode is FAIL" }
+        statusDesc: { type: string, nullable: true, description: "Error description, present when statusCode is FAIL" }
+    RouteTrailEntry:
+      type: object
+      properties:
+        route: { type: string }
+        sequence: { type: integer }
+        eligible: { type: boolean }
+        status: { type: string, enum: [PASSED, FAILED, SKIPPED] }
+        failReasonType:
+          type: string
+          nullable: true
+          enum: [ABA_NOT_ELIGIBLE, ABA_MAX_LIMIT, CONDITION_FAILED, SKIPPED]
+        failedCondition: { type: string, nullable: true }
+    RefreshResult:
+      type: object
+      properties:
+        status: { type: string }
+        recordsLoaded: { type: integer }

@@ -1,0 +1,23 @@
+{
+  "routeId": "FEDNOW",
+  "abaPaymentType": "FedNow",
+  "active": true,
+  "conditionGroups": [
+    {
+      "groupId": "FEDNOW_ON_US",
+      "matchAll": true,
+      "conditions": [
+        { "field": "pncAba", "source": "ABA", "operator": "EQUALS", "value": "Y", "description": "PNC routing number" },
+        { "field": "onUs", "source": "ABA", "operator": "EQUALS", "value": "Y", "description": "Internal PNC transfer (no amount limit)" }
+      ]
+    },
+    {
+      "groupId": "FEDNOW_EXTERNAL",
+      "matchAll": true,
+      "conditions": [
+        { "field": "pncAba", "source": "ABA", "operator": "EQUALS", "value": "Y", "description": "PNC routing number" },
+        { "field": "txnAmt", "source": "REQUEST", "operator": "LESS_THAN_FIELD", "value": "maxLimit", "description": "Under FedNow max limit (strict)" }
+      ]
+    }
+  ]
+}

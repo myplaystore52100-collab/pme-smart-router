@@ -1,0 +1,5 @@
+# Local/dev overrides. Point these at the non-prod PRS, Mongo and Kafka instances.
+spring:
+  config:
+    activate:
+      on-profile: dev
